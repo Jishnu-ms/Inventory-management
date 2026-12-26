@@ -1,4 +1,5 @@
 import { check, codeKey, reconcile, supplyTotals, totals } from './domain.js'
+import { ensureStickerCode, productCodes } from './labels.js'
 
 function current(stored, expected) {
   check(
@@ -6,7 +7,7 @@ function current(stored, expected) {
     'This record changed elsewhere. Close it and reopen the latest version.',
   )
 }
-const codes = (p) => new Set([p?.sku, p?.barcode].filter(Boolean).map(codeKey))
+const codes = (p) => new Set(productCodes(p).map(codeKey))
 export function workspace(store) {
   function save(kind, fields, original, remove = false) {
     const id = original?.id || crypto.randomUUID()
@@ -21,6 +22,17 @@ export function workspace(store) {
             !old.billCount,
             'This product is linked to invoices. Set stock to zero to stop selling it.',
           )
+        if (!remove) {
+          if (row.mrp != null)
+            check(
+              Number.isFinite(row.mrp) &&
+                row.mrp >= 0 &&
+                row.mrp <= 99999999 &&
+                Math.abs(row.mrp * 100 - Math.round(row.mrp * 100)) < 0.00001,
+              'Enter a valid MRP with up to two decimals.',
+            )
+          ensureStickerCode(row)
+        }
         const previous = codes(old),
           next = codes(remove ? null : row)
         for (const code of next) {

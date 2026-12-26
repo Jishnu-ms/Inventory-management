@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Plus, Trash2, Pencil, Truck, Download, ImagePlus } from 'lucide-react'
+import { Plus, Trash2, Pencil, Truck, Download, ImagePlus, Printer } from 'lucide-react'
 import { check, dateLabel, day, matches, money, stock } from '../data/domain'
 import { Avatar, Empty, Heading, Modal, Pager, SearchField, Thumb } from '../ui'
+
+import ProductSticker from './ProductSticker'
 
 const fields = {
   products: [
@@ -13,6 +15,7 @@ const fields = {
     ['supplier', 'Supplier'],
     ['expiryDate', 'Expiry date', 'date'],
     ['price', 'Unit price (₹)', 'money', true],
+    ['mrp', 'MRP (₹)', 'money', true],
     ['quantity', 'Quantity', 'integer', true],
     ['reorderLevel', 'Reorder level', 'integer'],
     ['description', 'Description', 'textarea'],
@@ -81,7 +84,10 @@ function cells(kind, r) {
       return [
         r.category || 'Uncategorized',
         r.supplier,
-        money(r.price),
+        <div key="price">
+          {money(r.price)}
+          {r.mrp != null && <small>MRP {money(r.mrp)}</small>}
+        </div>,
         r.quantity,
         <span
           key="stock"
@@ -146,13 +152,14 @@ function Editor({ kind, data, api, original, done, cancel, supplier }) {
       const form = {}
       for (const [name, title, type, required] of fields[kind]) {
         const value = String(values[name] ?? '').trim()
+        if (name === 'mrp' && original && !value && original.mrp == null) continue
         check(!required || value, title + ' is required.')
         form[name] = ['money', 'integer'].includes(type) ? Number(value || 0) : value
       }
       if (kind === 'products') form.image = image
-      if (kind === 'supplies') await api.supply(supplier.id, form)
-      else await api.save(kind, form, original)
-      done()
+      const record =
+        kind === 'supplies' ? await api.supply(supplier.id, form) : await api.save(kind, form, original)
+      done(record)
     } catch (err) {
       fail(err.message)
     } finally {
@@ -163,9 +170,11 @@ function Editor({ kind, data, api, original, done, cancel, supplier }) {
     <form onSubmit={submit} className="form">
       <div className="formgrid">
         {fields[kind].map(([name, label, type = 'text', required]) => {
+          if (name === 'mrp' && original && original.mrp == null) required = false
           const numeric = type === 'money' || type === 'integer'
           const attrs = {
             value: values[name] ?? '',
+            placeholder: name === 'mrp' ? 'Maximum retail price' : undefined,
             onChange: (e) => change({ ...values, [name]: e.target.value }),
             name,
             required,
@@ -372,6 +381,7 @@ export default function Records({ data, kind, api, notify }) {
   const [editor, edit] = useState(() =>
     id ? data.products.find((r) => r.id === id) || null : routed ? {} : null,
   )
+  const [sticker, showSticker] = useState(null)
   const [deleting, del] = useState(null),
     [supplier, view] = useState(null)
   const [q, search] = useState(params.get('q') || ''),
@@ -406,7 +416,7 @@ export default function Records({ data, kind, api, notify }) {
     name = labels[kind]
   const rows = data[kind].filter(
     (r) =>
-      matches(q, ...fields[kind].map(([k]) => r[k])) &&
+      matches(q, r.labelCode, ...fields[kind].map(([k]) => r[k])) &&
       (!level || (level === 'alerts' ? stock(r) !== 'In stock' : stock(r) === level)) &&
       (!category || (r.category || 'Uncategorized') === category),
   )
@@ -465,7 +475,7 @@ export default function Records({ data, kind, api, notify }) {
             </>
           )}
         </div>
-        {id && !editor && (
+        {id && !editor && !sticker && (
           <div role="alert">
             Product unavailable. <Link to="/products">Back to products</Link>
           </div>
@@ -507,6 +517,17 @@ export default function Records({ data, kind, api, notify }) {
                       )}
                       <td>
                         <div className="actions">
+                          {products && (
+                            <button
+                              className="link printSticker"
+                              aria-label={'Print label for ' + r.name}
+                              title="Print or reprint sticker"
+                              onClick={() => showSticker(r)}
+                            >
+                              <Printer />
+                              Label
+                            </button>
+                          )}
                           <button className="icon" aria-label={'Edit ' + r.name} onClick={() => edit(r)}>
                             <Pencil />
                           </button>
@@ -544,12 +565,28 @@ export default function Records({ data, kind, api, notify }) {
             api={api}
             data={data}
             cancel={close}
-            done={() => {
+            done={(record) => {
+              if (products && !editor.id) {
+                edit(null)
+                showSticker(record)
+                return
+              }
               notify('Changes saved')
               close()
             }}
           />
         </Modal>
+      )}
+      {sticker && (
+        <ProductSticker
+          product={data.products.find((p) => p.id === sticker.id) || sticker}
+          shop={data.profile.name}
+          api={api}
+          close={() => {
+            showSticker(null)
+            close()
+          }}
+        />
       )}
       {deleting && (
         <Delete

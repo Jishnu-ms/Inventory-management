@@ -56,6 +56,22 @@ test('Firestore enforces account boundaries and atomic checkout', async (t) => {
     price: 10,
     quantity: 9,
   })
+  const extra = await api.save('products', {
+    name: 'Paper',
+    quantity: 10,
+    price: 8,
+    mrp: 9,
+    sku: 'A-very-long-identifier-1234',
+  })
+  assert.match(extra.labelCode, /^\d{12}$/)
+  const reloaded = (await getDoc(doc(a.db, root + '/products/' + extra.id))).data()
+  assert.equal(reloaded.labelCode, extra.labelCode)
+  assert.equal(reloaded.mrp, 9)
+  await denied(getDoc(doc(b.db, root + '/products/' + extra.id)))
+  await assert.rejects(
+    api.save('products', { name: 'Test', barcode: extra.labelCode, price: 1, quantity: 1 }),
+    /already uses/,
+  )
   const order = {
     items: [{ productId: p.id, name: 'Pen', unitPrice: 35, qty: 1 }],
     taxRate: 18,
