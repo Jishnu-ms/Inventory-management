@@ -20,6 +20,15 @@ Open the local Vite URL and select **Explore demo workspace**. Its sample data a
 - **Customers, staff and suppliers** include search, editing and CSV export. Supplier purchases track quantity, rate, amount paid and due independently of product stock. Staff entries are directory records. Creating a staff entry does not give that person access.
 - **Settings** controls the shop name, contact details, default tax rate (initially 18%) and receipt footer. Invoices retain the business details and tax rate used at checkout. The workspace search shortcut is Ctrl+K or Cmd+K.
 
+## Product stickers
+
+Save a new product with its selling price and MRP to open the label preview. Select **50 × 30 mm** or **60 × 40 mm**, enter 1–100 copies and choose **Print / Save PDF**. Each page is one sticker. Match the paper size, use 100% scale, no margins and no browser headers or footers. Start with a single test print.
+
+- To reprint, open **Products → Label** on the product row. Older products prompt for MRP once. Confirm or change the suggested value before saving. Printing does not deduct stock.
+- The sticker includes shop name, product name, SKU, MRP, expiry when available, a Code 128 barcode and a QR code. Long names or SKU captions are shortened to keep both codes intact.
+- Both codes identify the same product in Billing. The app uses a compact barcode value first, then a compact SKU. If neither fits, it reserves a persistent numeric code in the workspace. The original identifiers still work. Changing a printed barcode or SKU may require replacing the physical stickers.
+- Reprints use current product details. Editing MRP does not change the selling price or existing invoices.
+
 ## Thermal printing
 
 Choose **Save & preview receipt** or open an existing invoice. Choose **58 mm** or **80 mm** and use **Print / Save PDF**. The app remembers the roll width on this browser and measures the wrapped receipt to set the page length. The QR contains the invoice number only.

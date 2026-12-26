@@ -1,0 +1,172 @@
+.listing .printSticker {
+  padding: 6px 7px;
+  font-size: 12px;
+}
+.stickerPreview {
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 26px 0;
+  background:
+    radial-gradient(#d7dfef 0.8px, transparent 1px) 0 0/12px 12px,
+    #f2f5fb;
+  border-radius: 12px;
+}
+.stickerPreview .sticker {
+  zoom: 1.75;
+  box-shadow: 0 2px 7px #142e531f;
+  border-radius: 2mm;
+}
+.stickerForm .formgrid,
+.mrpField {
+  margin: 19px 0 12px;
+}
+.stickerForm p {
+  font-size: 13px;
+}
+.sticker {
+  background: white;
+  color: black;
+  box-sizing: border-box;
+  font:
+    600 6pt/1.1 'DM Sans Variable',
+    sans-serif;
+  width: 50mm;
+  height: 29.6mm;
+  padding: 1.2mm 2mm 0.8mm;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 3.8mm 13.6mm 7mm 3.2mm;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.sticker.large {
+  width: 60mm;
+  height: 39.6mm;
+  padding: 1.8mm 2.5mm 1mm;
+  grid-template-rows: 5mm 18.2mm 9.6mm 4mm;
+  font-size: 7.5pt;
+}
+.stickerTop,
+.stickerBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1mm;
+  white-space: nowrap;
+}
+.stickerTop {
+  border-bottom: 0.25mm solid black;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.stickerTop span + span {
+  font-weight: 650;
+  letter-spacing: 0;
+  flex: none;
+}
+.stickerTop span:first-child,
+.stickerBottom span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stickerInfo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+}
+.stickerDetails {
+  min-width: 0;
+  flex: 1;
+}
+.stickerName {
+  font-size: 1.28em;
+  font-weight: 730;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.stickerPrice {
+  font-size: 1em;
+  font-weight: 800;
+  margin-top: 0.7mm;
+  white-space: nowrap;
+}
+.stickerPrice strong {
+  font-weight: 850;
+  font-size: 1.6em;
+  letter-spacing: -0.035em;
+  color: #000;
+}
+.stickerPrice.tight strong {
+  font-size: 1.28em;
+}
+.stickerInfo svg {
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+}
+.sticker .bars {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.stickerBottom {
+  font-size: 0.95em;
+  font-weight: 650;
+}
+.stickerBottom span:last-child {
+  flex: none;
+  letter-spacing: 0.06em;
+  white-space: pre;
+}
+.stickerBottom span:only-child {
+  margin: auto;
+}
+.stickerPages {
+  display: none;
+}
+@media screen and (max-width: 500px) {
+  .stickerPreview .sticker {
+    zoom: 1.19;
+  }
+}
+@media screen and (max-width: 345px) {
+  .stickerPreview .sticker {
+    zoom: 1;
+  }
+}
+@media print {
+  html:has(.stickerPages),
+  body:has(.stickerPages) {
+    display: block !important;
+    overflow: visible !important;
+    background: white !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body:has(.stickerPages) > :not(.stickerPages) {
+    display: none !important;
+  }
+  body:has(.stickerPages) dialog::backdrop {
+    display: none !important;
+  }
+  .stickerPages {
+    display: block;
+  }
+  .stickerPage {
+    break-inside: avoid;
+  }
+  .stickerPage + .stickerPage {
+    break-before: page;
+  }
+}

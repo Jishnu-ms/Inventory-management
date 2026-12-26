@@ -86,6 +86,7 @@ export function demoWorkspace() {
       category,
       quantity,
       price,
+      mrp: price,
       supplier: 'Atlas Trading',
       billCount: 0,
       reorderLevel: 5,

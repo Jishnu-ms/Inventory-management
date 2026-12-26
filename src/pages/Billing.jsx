@@ -11,8 +11,9 @@ import {
   Pencil,
   Printer,
 } from 'lucide-react'
-import { dateLabel, matches, money, totals, codeKey } from '../data/domain'
+import { dateLabel, matches, money, totals } from '../data/domain'
 import { Empty, Heading, Modal, Pager, SearchField, Thumb } from '../ui'
+import { matchesScan } from '../data/labels'
 import Receipt from './Receipt'
 
 function Scanner({ scan, close }) {
@@ -79,7 +80,7 @@ function Cart({ data, api, notify, original }) {
     [camera, open] = useState(false)
   const navigate = useNavigate()
   const filtered = data.products.filter((p) =>
-    matches(q, p.name, p.sku, p.barcode, p.category, p.supplier),
+    matches(q, p.name, p.sku, p.barcode, p.labelCode, p.category, p.supplier),
   )
   const current = Math.min(page, Math.max(0, Math.ceil(filtered.length / 12) - 1))
   const taxRate = base?.taxRate ?? data.profile.taxRate
@@ -113,9 +114,7 @@ function Cart({ data, api, notify, original }) {
   }
   function scan(code) {
     open(false)
-    const p = data.products.find(
-      (p) => code.trim() && [p.sku, p.barcode].some((v) => v && codeKey(v) === codeKey(code)),
-    )
+    const p = data.products.find((p) => matchesScan(p, code))
     if (p) {
       update(p.id, count(p.id) + 1)
       search('')
@@ -179,7 +178,10 @@ function Cart({ data, api, notify, original }) {
                 fail('')
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') scan(q)
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  scan(e.currentTarget.value)
+                }
               }}
             />
             <button disabled={busy} onClick={() => open(true)}>
