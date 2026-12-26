@@ -1,18 +1,30 @@
-rules_version='2'
-
+rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      // This rule allows anyone with your database reference to view, edit,
-      // and delete all data in your database. It is useful for getting
-      // started, but it is configured to expire after 30 days because it
-      // leaves your app open to attackers. At that time, all client
-      // requests to your database will be denied.
-      //
-      // Make sure to write security rules for your app before that time, or
-      // else all client requests to your database will be denied until you
-      // update your rules.
-      allow read, write: if request.time < timestamp.date(2025, 10, 31);
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    match /workspaces/{uid} {
+      allow get: if owns(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.taxRate is number
+        && request.resource.data.taxRate >= 0 && request.resource.data.taxRate <= 100;
+
+      match /{kind}/{id} {
+        function authorized() {
+          return owns(uid) && kind in ['products', 'codes', 'staff', 'customers', 'bills', 'suppliers', 'supplies'];
+        }
+        allow read, delete: if authorized();
+        allow create, update: if authorized() && (
+          kind != 'products' || (
+            request.resource.data.quantity is int && request.resource.data.quantity >= 0 &&
+            request.resource.data.price is number && request.resource.data.price >= 0
+          )
+        );
+      }
     }
   }
 }

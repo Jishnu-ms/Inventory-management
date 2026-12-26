@@ -7,15 +7,19 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js",
+    "test:rules": "firebase emulators:exec --only auth,firestore --project demo-inventobill \"node --test tests/access.emulator.js\""
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
     "firebase": "^12.3.0",
+    "html5-qrcode": "^2.3.8",
+    "lucide-react": "^0.545.0",
+    "qrcode.react": "^4.2.0",
     "react": "^18.3.1",
-    "react-barcode-reader": "^0.0.2",
     "react-dom": "^18.3.1",
-    "react-qr-scanner": "^1.0.0-alpha.11",
-    "react-router-dom": "^7.6.0"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.0",
@@ -29,10 +33,9 @@
     "globals": "^16.0.0",
     "postcss": "^8.5.3",
     "tailwindcss": "^4.1.6",
-    "vite": "^6.3.5"
+    "vite": "^6.4.6"
   },
- "engines": {
-  "node": ">=18 <=20"
-}
-
+  "engines": {
+    "node": ">=22.12"
+  }
 }

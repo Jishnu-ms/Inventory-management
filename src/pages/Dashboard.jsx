@@ -1,294 +1,349 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db, auth } from "../firebase";
-import { signOut } from "firebase/auth";
-import "./Dashboard.css";
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  ArrowUpRight,
+  ArrowRight,
+  Plus,
+  Package,
+  Boxes,
+  IndianRupee,
+  Tags,
+  ReceiptText,
+  CalendarDays,
+} from 'lucide-react'
+import { day, money, stock, dateLabel } from '../data/domain'
+import { Heading, Empty, Thumb } from '../ui'
 
-const Dashboard = () => {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  
-  // Modal state
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalTitle, setModalTitle] = useState("");
-  const [modalItems, setModalItems] = useState([]);
-
-  const fetchProducts = async () => {
-    setLoading(true);
-    try {
-      const querySnapshot = await getDocs(collection(db, "products"));
-      const items = [];
-      querySnapshot.forEach((docSnap) => {
-        items.push({ id: docSnap.id, ...docSnap.data() });
-      });
-      setProducts(items);
-    } catch (error) {
-      console.error("Error fetching products:", error);
-    }
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    fetchProducts();
-  }, []);
-
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-      window.location.reload();
-    } catch (err) {
-      console.error("Logout failed:", err);
-    }
-  };
-
-  // Calculate analytics data
-  const analytics = useMemo(() => {
-    if (!products.length) return {
-      totalProducts: 0,
-      totalStock: 0,
-      totalValue: 0,
-      lowStockItems: [],
-      outOfStockItems: [],
-      categoryCounts: {},
-      avgPrice: 0
-    };
-    
-    const totalProducts = products.length;
-    const totalStock = products.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
-    const totalValue = products.reduce(
-      (sum, p) => sum + (Number(p.quantity || 0) * Number(p.price || 0)),
-      0
-    );
-    
-    const lowStockItems = products.filter(
-      (p) => Number(p.quantity || 0) <= Number(p.reorderLevel || 5) && Number(p.quantity || 0) > 0
-    );
-    const outOfStockItems = products.filter((p) => Number(p.quantity || 0) === 0);
-    
-    const categoryCounts = products.reduce((acc, p) => {
-      const category = p.category || 'Uncategorized';
-      acc[category] = (acc[category] || 0) + 1;
-      return acc;
-    }, {});
-    
-    const avgPrice = totalStock > 0 ? totalValue / totalStock : 0;
-    
-    return {
-      totalProducts,
-      totalStock,
-      totalValue,
-      lowStockItems,
-      outOfStockItems,
-      categoryCounts,
-      avgPrice
-    };
-  }, [products]);
-
-  if (loading) {
-    return (
-      <div className="dashboard-loading">
-        <div className="loading-spinner"></div>
-        <p>Loading Dashboard...</p>
-      </div>
-    );
+function Sales({ bills }) {
+  const [period, choose] = useState(7)
+  const [hover, focus] = useState(null)
+  const dates = Array.from({ length: period }, (_, i) => {
+    const d = new Date()
+    d.setDate(d.getDate() + i - period + 1)
+    return d
+  })
+  const sums = new Map()
+  for (const b of bills) {
+    const d = day(b.createdAt)
+    sums.set(d, (sums.get(d) || 0) + Math.round(b.totalAmount * 100))
   }
-
-  const openModal = (title, items) => {
-    setModalTitle(title);
-    setModalItems(items);
-    setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setModalOpen(false);
-    setModalTitle("");
-    setModalItems([]);
-  };
-
+  const values = dates.map((d) => (sums.get(day(d)) || 0) / 100)
+  const high = Math.max(...values)
+  const unit = 10 ** Math.max(0, Math.floor(Math.log10(high || 1)) - 1)
+  const top = Math.ceil(high / 4 / unit) * 4 * unit
+  const points = values.map((v, i) => [(i * 600) / (period - 1), 160 - (v * 160) / top])
+  const path = points.reduce((s, [x, y], i) => {
+    if (!i) return 'M0 ' + y
+    const [x0, y0] = points[i - 1],
+      m = (x + x0) / 2
+    return s + ' C' + m + ' ' + y0 + ' ' + m + ' ' + y + ' ' + x + ' ' + y
+  }, '')
+  const label = (i) =>
+    dates[i].toLocaleDateString(
+      'en-IN',
+      period === 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' },
+    )
   return (
-    <div className="dashboard-container">
-      {/* Dashboard Header */}
-      <div className="dashboard-header">
-        <div className="header-content">
-          <h1 className="dashboard-title">📊 Dashboard Overview</h1>
-          <p className="dashboard-subtitle">Monitor your inventory performance and key metrics</p>
-        </div>
-        <button onClick={handleLogout} className="logout-btn">
-          🚪 Logout
-        </button>
-      </div>
-
-      {/* Key Metrics Grid */}
-      <div className="metrics-section">
-        <h2 className="section-title">📈 Key Metrics</h2>
-        <div className="metrics-grid">
-          <div className="metric-card primary">
-            <div className="metric-icon">📦</div>
-            <div className="metric-content">
-              <div className="metric-value">{analytics.totalProducts.toLocaleString()}</div>
-              <div className="metric-label">Total Products</div>
-            </div>
-          </div>
-          
-          <div className="metric-card success">
-            <div className="metric-icon">📊</div>
-            <div className="metric-content">
-              <div className="metric-value">{analytics.totalStock.toLocaleString()}</div>
-              <div className="metric-label">Total Stock</div>
-            </div>
-          </div>
-          
-          <div className="metric-card info">
-            <div className="metric-icon">💰</div>
-            <div className="metric-content">
-              <div className="metric-value">₹{analytics.totalValue.toLocaleString()}</div>
-              <div className="metric-label">Inventory Value</div>
-            </div>
-          </div>
-          
-          <div className="metric-card secondary">
-            <div className="metric-icon">💵</div>
-            <div className="metric-content">
-              <div className="metric-value">₹{Math.round(analytics.avgPrice).toLocaleString()}</div>
-              <div className="metric-label">Average Price</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Alerts Section */}
-      <div className="alerts-section">
-        <h2 className="section-title">⚠️ Inventory Alerts</h2>
-        <div className="alerts-grid">
-          <div 
-            className="alert-card warning clickable"
-            onClick={() => openModal("Low Stock Items", analytics.lowStockItems)}
+    <section className="panel sales">
+      <div className="split">
+        <h2>Sales overview</h2>
+        <label className="range">
+          <CalendarDays />
+          <select
+            aria-label="Sales period"
+            value={period}
+            onChange={(e) => {
+              choose(+e.target.value)
+              focus(null)
+            }}
           >
-            <div className="alert-icon">⚠️</div>
-            <div className="alert-content">
-              <div className="alert-number">{analytics.lowStockItems.length}</div>
-              <div className="alert-text">Low Stock Items</div>
-            </div>
-          </div>
-          
-          <div 
-            className="alert-card danger clickable"
-            onClick={() => openModal("Out of Stock Items", analytics.outOfStockItems)}
-          >
-            <div className="alert-icon">🚫</div>
-            <div className="alert-content">
-              <div className="alert-number">{analytics.outOfStockItems.length}</div>
-              <div className="alert-text">Out of Stock</div>
-            </div>
-          </div>
-        </div>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+          </select>
+        </label>
       </div>
-
-      {/* Categories Section */}
-      <div className="categories-section">
-        <h2 className="section-title">🏷️ Product Categories</h2>
-        <div className="categories-grid">
-          {Object.entries(analytics.categoryCounts).map(([category, count]) => {
-            const categoryItems = products.filter(p => (p.category || 'Uncategorized') === category);
-            const categoryValue = categoryItems.reduce(
-              (sum, p) => sum + (Number(p.quantity || 0) * Number(p.price || 0)), 
-              0
-            );
-            
-            return (
-              <div 
-                key={category}
-                className="category-card clickable"
-                onClick={() => openModal(`Category: ${category}`, categoryItems)}
+      <strong className="amount">{money(values.reduce((a, b) => a + b, 0).toFixed(2))}</strong>
+      <small>Invoiced sales including tax</small>
+      {!high ? (
+        <Empty icon={ReceiptText} title="No sales in this period">
+          <Link className="link" to="/billing">
+            Create an invoice <ArrowRight />
+          </Link>
+        </Empty>
+      ) : (
+        <div className="graph">
+          <div className="axis">
+            {[4, 3, 2, 1, 0].map((i) => (
+              <span key={i}>
+                {new Intl.NumberFormat('en-GB', {
+                  notation: 'compact',
+                  maximumFractionDigits: 1,
+                }).format((top * i) / 4)}
+              </span>
+            ))}
+          </div>
+          <div className="lineChart">
+            <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
+                  <stop stopColor="#4969ff" stopOpacity=".24" />
+                  <stop offset="1" stopColor="#4969ff" stopOpacity=".015" />
+                </linearGradient>
+              </defs>
+              {[0, 40, 80, 120, 160].map((y) => (
+                <path key={y} d={'M0 ' + y + 'h600'} stroke="var(--line)" strokeDasharray="4 4" />
+              ))}
+              <path d={path + ' V160H0Z'} fill="url(#fill)" />
+              <path
+                d={path}
+                fill="none"
+                stroke="var(--blue)"
+                strokeWidth="3"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+            {points.map(([x, y], i) => (
+              <button
+                key={i}
+                style={{ left: x / 6 + '%', top: y / 1.6 + '%' }}
+                className={'point ' + (period > 7 ? 'tiny' : '')}
+                aria-label={dateLabel(dates[i]) + ' ' + money(values[i])}
+                onFocus={() => focus(i)}
+                onBlur={() => focus(null)}
+                onMouseEnter={() => focus(i)}
+                onMouseLeave={() => focus(null)}
               >
-                <div className="category-header">
-                  <div className="category-icon">📋</div>
-                  <div className="category-count">{count}</div>
-                </div>
-                <div className="category-info">
-                  <h3 className="category-name">{category}</h3>
-                  <p className="category-value">₹{categoryValue.toLocaleString()}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Recent Products Section */}
-      <div className="recent-section">
-        <h2 className="section-title">🆕 Recent Products</h2>
-        <div className="recent-grid">
-          {products.slice(-8).reverse().map((product) => {
-            const stockStatus = Number(product.quantity || 0) === 0 ? 'out' : 
-                               Number(product.quantity || 0) <= 5 ? 'low' : 'good';
-            
-            return (
-              <div key={product.id} className="recent2-item">
-                <div className="recent2-header">
-                  <div className="product2-icon">📦</div>
-                  <div className={`stock-indicator ${stockStatus}`}></div>
-                </div>
-                <div className="recent2-content">
-                  <h4 className="product2-name">{product.name}</h4>
-                  <div className="product2-details">
-                    <span className="product2-qty">Qty: {product.quantity || 0}</span>
-                    <span className="product2-price">₹{Number(product.price || 0).toLocaleString()}</span>
-                  </div>
-                  <div className="product2-category">{product.category || 'Uncategorized'}</div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Enhanced Modal */}
-      {modalOpen && (
-        <div className="modal-overlay" onClick={closeModal}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 className="modal-title">{modalTitle}</h3>
-              <button className="modal-close" onClick={closeModal}>×</button>
-            </div>
-            <div className="modal-body">
-              {modalItems.length === 0 ? (
-                <div className="empty-state">
-                  <p>No items found in this category.</p>
-                </div>
-              ) : (
-                <div className="modal-items">
-                  {modalItems.map((item) => (
-                    <div key={item.id} className="modal-item">
-                      <div className="item-info">
-                        <h4 className="item-name">{item.name}</h4>
-                        <div className="item-details">
-                          <span>Quantity: {item.quantity || 0}</span>
-                          <span>Price: ₹{Number(item.price || 0).toLocaleString()}</span>
-                          <span>Category: {item.category || 'N/A'}</span>
-                        </div>
-                      </div>
-                      <div className="item-value">
-                        ₹{((Number(item.quantity || 0) * Number(item.price || 0))).toLocaleString()}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                {hover === i && (
+                  <span style={{ left: i === 0 ? 0 : 'auto', right: i === period - 1 ? 0 : 'auto' }}>
+                    {label(i)} · {money(values[i])}
+                  </span>
+                )}
+              </button>
+            ))}
+            <div className="dates">
+              {points.map(
+                ([x], i) =>
+                  (period === 7 || [0, 7, 14, 21, 29].includes(i)) && (
+                    <span style={{ left: x / 6 + '%' }} key={i}>
+                      {label(i)}
+                    </span>
+                  ),
               )}
-            </div>
-            <div className="modal-footer">
-              <div className="modal-summary">
-                <span>Total Items: {modalItems.length}</span>
-                <span>Total Value: ₹{modalItems.reduce((sum, item) => sum + (Number(item.quantity || 0) * Number(item.price || 0)), 0).toLocaleString()}</span>
-              </div>
-              <button onClick={closeModal} className="modal-btn">Close</button>
             </div>
           </div>
         </div>
       )}
-    </div>
-  );
-};
-
-export default Dashboard;
-
+    </section>
+  )
+}
+const colors = ['#385af6', '#23beac', '#9770f8', '#ffb853', '#f37a83', '#4c9fee']
+function Categories({ products }) {
+  const counts = new Map()
+  for (const p of products) {
+    const key = p.category || 'Uncategorized'
+    const group = counts.get(key) || { name: key, n: 0, value: 0 }
+    group.n++
+    group.value += p.price * p.quantity
+    counts.set(key, group)
+  }
+  const groups = [...counts.values()].sort((a, b) => b.n - a.n)
+  let start = 0
+  const gradient = groups
+    .map(({ n }, i) => {
+      const end = start + (n / products.length) * 100
+      const segment =
+        colors[i % colors.length] +
+        ' ' +
+        start +
+        '% ' +
+        (end - Math.min(0.5, (end - start) / 6)) +
+        '%, white 0 ' +
+        end +
+        '%'
+      start = end
+      return segment
+    })
+    .join(',')
+  return (
+    <section className="panel categories">
+      <div className="split">
+        <h2>Product categories</h2>
+        <Link to="/products" className="link" aria-label="All products">
+          <ArrowUpRight />
+        </Link>
+      </div>
+      {!groups.length ? (
+        <Empty title="No categories yet">
+          <Link className="link" to="/add-product">
+            Add your first product
+          </Link>
+        </Empty>
+      ) : (
+        <>
+          <div className="ring" style={{ background: 'conic-gradient(' + gradient + ')' }}>
+            <div>
+              <b>{products.length}</b>
+              <small>Products</small>
+            </div>
+          </div>
+          <div className="legend">
+            {groups.map(({ name, n, value }, i) => (
+              <Link
+                title={name + ' · ' + money(value)}
+                key={name}
+                to={'/products?category=' + encodeURIComponent(name)}
+              >
+                <i style={{ background: colors[i % colors.length] }} />
+                <span>{name}</span>
+                <b>{n}</b>
+                <small>{money(value)}</small>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+export default function Dashboard({ data: { products, bills } }) {
+  const units = products.reduce((n, p) => n + p.quantity, 0)
+  const value = products.reduce((n, p) => n + p.quantity * Math.round(p.price * 100), 0) / 100
+  const alerts = products.filter((p) => stock(p) !== 'In stock').sort((a, b) => a.quantity - b.quantity)
+  const out = alerts.filter((p) => !p.quantity).length
+  return (
+    <>
+      <Heading
+        title="Dashboard"
+        subtitle={new Date().toLocaleDateString('en-IN', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        })}
+      >
+        <Link className="btn" to="/add-product">
+          <Plus />
+          Add product
+        </Link>
+        <Link className="btn primary" to="/billing">
+          <ReceiptText />
+          New invoice
+        </Link>
+      </Heading>
+      <div className="metrics">
+        {[
+          ['Total products', products.length, Package, 'blue'],
+          ['Stock on hand', units.toLocaleString('en-IN'), Boxes, 'teal'],
+          ['Inventory value', money(value), IndianRupee, 'purple'],
+          ['Avg. unit price', money(units ? value / units : 0), Tags, 'gold'],
+        ].map(([label, count, Icon, tone]) => (
+          <Link to="/products" className="panel metric" key={label}>
+            <div className="row">
+              <span className={'thumb ' + tone}>
+                <Icon />
+              </span>
+              {label}
+            </div>
+            <strong>{count}</strong>
+          </Link>
+        ))}
+      </div>
+      <div className="dashGrid">
+        <Sales bills={bills} />
+        <Categories products={products} />
+        <section className="panel">
+          <div className="split">
+            <h2>Recent invoices</h2>
+            <Link className="link" to="/invoices">
+              View all <ArrowRight />
+            </Link>
+          </div>
+          {bills.length ? (
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Invoice</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bills.slice(0, 5).map((b) => (
+                    <tr key={b.id}>
+                      <td>
+                        <Link className="link" to={'/invoices/' + b.id}>
+                          {b.billId}
+                        </Link>
+                      </td>
+                      <td>{b.customer}</td>
+                      <td>{dateLabel(b.createdAt)}</td>
+                      <td>
+                        <b>{money(b.totalAmount)}</b>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <Empty title="No invoices yet" />
+          )}
+        </section>
+        <section className="panel">
+          <div className="split">
+            <h2>Stock alerts</h2>
+            <Link className="link" to="/products?stock=alerts">
+              View all <ArrowRight />
+            </Link>
+          </div>
+          <div className="actions filters">
+            <Link className="pill gold" to="/products?stock=Low+stock">
+              {alerts.length - out} low stock
+            </Link>
+            <Link className="pill red" to="/products?stock=Out+of+stock">
+              {out} out of stock
+            </Link>
+          </div>
+          {alerts.length ? (
+            alerts.slice(0, 4).map((p) => (
+              <Link key={p.id} to={'/edit-product/' + p.id} className="item">
+                <Thumb product={p} />
+                <div>
+                  <b>{p.name}</b>
+                  <small>{p.sku}</small>
+                </div>
+                <span className={'pill ' + (p.quantity ? 'gold' : 'red')}>{p.quantity} left</span>
+              </Link>
+            ))
+          ) : (
+            <Empty title="No stock alerts" />
+          )}
+        </section>
+      </div>
+      <section className="panel">
+        <div className="split">
+          <h2>Recent products</h2>
+          <Link className="link" to="/products">
+            View all <ArrowRight />
+          </Link>
+        </div>
+        <div className="recent">
+          {products.slice(0, 8).map((p) => (
+            <Link key={p.id} className="item" to={'/edit-product/' + p.id}>
+              <Thumb product={p} />
+              <div>
+                <b>{p.name}</b>
+                <small>
+                  {p.category} · {p.quantity} units · {money(p.price)}
+                </small>
+              </div>
+            </Link>
+          ))}
+        </div>
+        {!products.length && <Empty title="No products yet" />}
+      </section>
+    </>
+  )
+}

@@ -1,24 +1,22 @@
-// src/firebase.js
-import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
-import { getAuth } from "firebase/auth"; // ✅ Import Auth
+import { initializeApp } from 'firebase/app'
+import { connectAuthEmulator, getAuth } from 'firebase/auth'
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 
-const firebaseConfig = {
-  apiKey: "AIzaSyCOd19Dmm7wwwByHFfiHKfQt80I0zU9b-o",
-  authDomain: "billing-6129a.firebaseapp.com",
-  projectId: "billing-6129a",
-  storageBucket: "billing-6129a.appspot.com",
-  messagingSenderId: "936096873591",
-  appId: "1:936096873591:web:20f1a0717c010c0054da72"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-
-// Firestore, Storage & Auth instances
-const db = getFirestore(app);
-const storage = getStorage(app);
-const auth = getAuth(app); // ✅ Create Auth instance
-
-export { db, storage, auth }; // ✅ Export Auth
+const env = import.meta.env
+const local = env.DEV && env.VITE_EMULATORS === 'true'
+const app = initializeApp(
+  local
+    ? { apiKey: 'demo-key', projectId: 'demo-inventobill' }
+    : {
+        apiKey: env.VITE_FIREBASE_API_KEY || 'AIzaSyCOd19Dmm7wwwByHFfiHKfQt80I0zU9b-o',
+        authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || 'billing-6129a.firebaseapp.com',
+        projectId: env.VITE_FIREBASE_PROJECT_ID || 'billing-6129a',
+        appId: env.VITE_FIREBASE_APP_ID || '1:936096873591:web:20f1a0717c010c0054da72',
+      },
+)
+export const db = getFirestore(app)
+export const auth = getAuth(app)
+if (local) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  connectFirestoreEmulator(db, '127.0.0.1', 8080)
+}
