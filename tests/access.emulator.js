@@ -87,7 +87,16 @@ test('Firestore enforces account boundaries and atomic checkout', async (t) => {
   const getStock = async () => (await getDoc(doc(a.db, root + '/products/' + p.id))).data().quantity
   assert.equal(await getStock(), 0)
   const bill = results.find((x) => x.status === 'fulfilled').value
-  await api.invoice(bill, bill, true)
+  const competingReturns = await Promise.allSettled(
+    [1, 2].map(() => api.invoice({ ...bill, items: [] }, bill)),
+  )
+  assert.equal(competingReturns.filter((r) => r.status === 'fulfilled').length, 1)
+  const returned = (await getDoc(doc(a.db, root + '/bills/' + bill.id))).data()
+  assert.equal(returned.totalAmount, 0)
+  assert.equal(returned.returns.length, 1)
+  assert.equal(returned.returns[0].credit, 41.3)
+  assert.equal(await getStock(), 1)
+  await api.invoice(returned, returned, true)
   assert.equal(await getStock(), 1)
   assert.equal(
     (await getDoc(doc(b.db, 'workspaces/' + b.uid + '/products/' + other.id))).data().quantity,

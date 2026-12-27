@@ -281,6 +281,7 @@ export default function Dashboard({ data: { products, bills } }) {
                       <td>{dateLabel(b.createdAt)}</td>
                       <td>
                         <b>{money(b.totalAmount)}</b>
+                        {!b.items.length && <small>Returned</small>}
                       </td>
                     </tr>
                   ))}

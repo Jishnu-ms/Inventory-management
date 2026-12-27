@@ -16,9 +16,17 @@ Open the local Vite URL and select **Explore demo workspace**. Its sample data a
 - **Dashboard** shows inventory value, stock, weighted average price, sales over 7 or 30 days, product categories, alerts, recent products and invoices. Click a category or stock alert to see its products.
 - **Products** supports a photo, SKU, optional barcode or QR value, category, supplier, expiry, description, price, quantity and reorder threshold. New photos become compact private thumbnails in the product document. SKU and barcode reservations are case-insensitive within a workspace.
 - **Billing** accepts search, a keyboard scanner followed by Enter, or a camera on HTTPS or localhost. Codes must match a SKU or barcode. Choose a customer or use Walk-in. A draft has no effect on stock and is discarded when leaving the page.
-- **Invoices** lets you find, reprint, edit and delete a sale. Saving commits the invoice and stock changes together. An edit applies the quantity difference. Deletion restores the stock. Products with linked invoices and suppliers with purchase history are protected against deletion.
+- **Invoices** lets you find, reprint, edit and delete a sale. Saving commits the invoice and stock changes together. An edit applies the quantity difference. Deletion restores only the units still on the invoice. Products with linked invoices and suppliers with purchase history are protected against deletion.
 - **Customers, staff and suppliers** include search, editing and CSV export. Supplier purchases track quantity, rate, amount paid and due independently of product stock. Staff entries are directory records. Creating a staff entry does not give that person access.
 - **Settings** controls the shop name, contact details, default tax rate (initially 18%) and receipt footer. Invoices retain the business details and tax rate used at checkout. The workspace search shortcut is Ctrl+K or Cmd+K.
+
+## Customer returns
+
+Open **Invoices → Edit**. Reduce a quantity, remove a line or choose **Return all items**. Review the units going back into stock and the change in the tax-inclusive total. Choose **Reset edits** to undo the draft or **Save return & preview receipt** to commit.
+
+A full return keeps the invoice number and customer, sets the current total to zero and marks the invoice **Returned**. A partial return leaves the remaining units on the bill. The receipt lists the returned items and each change in the bill total. Sales on the dashboard reflect the revised amount on the original sale date.
+
+Only the change from the last saved quantities affects stock. Deleting a fully returned invoice does not add any more stock. A new invoice still needs a product. The refund amount assumes the previous total was paid. Settle any refund or extra charge separately.
 
 ## Product stickers
 

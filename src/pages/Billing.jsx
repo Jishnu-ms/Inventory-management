@@ -7,11 +7,12 @@ import {
   Trash2,
   ReceiptText,
   ScanLine,
+  RotateCcw,
   History as Clock,
   Pencil,
   Printer,
 } from 'lucide-react'
-import { dateLabel, matches, money, totals } from '../data/domain'
+import { dateLabel, invoiceReturn, matches, money, totals } from '../data/domain'
 import { Empty, Heading, Modal, Pager, SearchField, Thumb } from '../ui'
 import { matchesScan } from '../data/labels'
 import Receipt from './Receipt'
@@ -90,6 +91,7 @@ function Cart({ data, api, notify, original }) {
   } catch (err) {
     warning = err.message
   }
+  const pending = amount && invoiceReturn(base, lines, amount.totalAmount)
   const selected = data.customers.find((c) => c.id === customer)
   function available(p) {
     return p.quantity + (base?.items.find((item) => item.productId === p.id)?.qty || 0)
@@ -106,10 +108,14 @@ function Cart({ data, api, notify, original }) {
       fail('Check the available stock.')
       return
     }
+    const saved = base?.items.find((item) => item.productId === productId)
     change(
       count(productId)
         ? lines.map((l) => (l.productId === productId ? { ...l, qty } : l))
-        : [...lines, { productId, name: p.name, unitPrice: p.price, qty }],
+        : [
+            ...lines,
+            { productId, name: saved?.name ?? p.name, unitPrice: saved?.unitPrice ?? p.price, qty },
+          ],
     )
   }
   function scan(code) {
@@ -142,13 +148,13 @@ function Cart({ data, api, notify, original }) {
           id,
           items: lines,
           customerId: customer,
-          customer: selected?.name || (customer && base?.customer) || 'Walk-in',
+          customer: customer === base?.customerId ? base.customer : selected?.name || 'Walk-in',
           taxRate,
           business,
         },
         base,
       )
-      notify('Invoice saved')
+      notify(pending ? 'Return saved and stock updated' : 'Invoice saved')
       navigate('/invoices/' + bill.id, { replace: true })
     } catch (err) {
       fail(err.message)
@@ -251,7 +257,20 @@ function Cart({ data, api, notify, original }) {
               ))}
             </select>
           </label>
-          {!lines.length && <Empty title="Select a product to start" icon={ReceiptText} />}
+          {base?.items.length > 0 && lines.length > 0 && (
+            <button
+              className="link returnAll"
+              disabled={busy}
+              onClick={() => {
+                change([])
+                fail('')
+              }}
+            >
+              <RotateCcw />
+              Return all items
+            </button>
+          )}
+          {!lines.length && !pending && <Empty title="Select a product to start" icon={ReceiptText} />}
           {lines.map((l) => (
             <div className="cartLine" key={l.productId}>
               <div className="split">
@@ -272,13 +291,13 @@ function Cart({ data, api, notify, original }) {
                     aria-label={'Quantity for ' + l.name}
                     disabled={busy}
                     type="number"
-                    min="1"
+                    min="0"
                     key={l.qty}
                     defaultValue={l.qty}
                     onBlur={(e) => {
-                      const n = Number(e.target.value)
+                      const n = e.target.valueAsNumber
                       e.target.value = l.qty
-                      if (n > 0) update(l.productId, n)
+                      if (n >= 0) update(l.productId, n)
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') e.target.blur()
@@ -303,6 +322,39 @@ function Cart({ data, api, notify, original }) {
               </div>
             </div>
           ))}
+          {pending && (
+            <div className="returnSummary" aria-live="polite">
+              <div className="split">
+                <b>{lines.length ? 'Items to restock' : 'Full return'}</b>
+                <button
+                  className="link"
+                  disabled={busy}
+                  onClick={() => {
+                    change(base.items)
+                    choose(base.customerId || '')
+                    fail('')
+                  }}
+                >
+                  Reset edits
+                </button>
+              </div>
+              {pending.items.map((item) => (
+                <div key={item.productId} className="split">
+                  <span>{item.name}</span>
+                  <b>+{item.qty}</b>
+                </div>
+              ))}
+              <div className="split">
+                <span>Previous total</span>
+                <b>{money(pending.previousTotal)}</b>
+              </div>
+              <div className="split">
+                <b>{pending.credit < 0 ? 'Extra amount due' : 'Amount to refund'}</b>
+                <b>{money(Math.abs(pending.credit))}</b>
+              </div>
+              <small>Saving updates stock and the bill. Settle any payment separately.</small>
+            </div>
+          )}
           {amount && (
             <div className="totals">
               <div className="split">
@@ -317,9 +369,13 @@ function Cart({ data, api, notify, original }) {
             </div>
           )}
           {(warning || error) && <div role="alert">{warning || error}</div>}
-          <button disabled={busy || !lines.length || !!warning} className="primary" onClick={save}>
+          <button
+            disabled={busy || (!lines.length && !pending) || !!warning}
+            className="primary"
+            onClick={save}
+          >
             <Printer />
-            {busy ? 'Saving…' : 'Save & preview receipt'}
+            {busy ? 'Saving…' : pending ? 'Save return & preview receipt' : 'Save & preview receipt'}
           </button>
         </section>
       </div>
@@ -374,7 +430,10 @@ export function History({ data, api, notify }) {
                       </td>
                       <td data-label="Customer">{b.customer}</td>
                       <td data-label="Date">{dateLabel(b.createdAt)}</td>
-                      <td data-label="Items">{b.items.length}</td>
+                      <td data-label="Items">
+                        {b.items.length || <span className="pill teal">Returned</span>}
+                        {b.items.length > 0 && b.returns?.length > 0 && <small>Has returns</small>}
+                      </td>
                       <td data-label="Tax">{money(b.taxAmount)}</td>
                       <td data-label="Total">
                         <b>{money(b.totalAmount)}</b>
@@ -423,11 +482,17 @@ export function History({ data, api, notify }) {
       {deleting && (
         <Delete
           name={deleting.billId}
-          message="This removes the invoice and returns its items to stock."
+          message={
+            deleting.items.length
+              ? 'This deletes the invoice and its history. Only the remaining items go back to stock.'
+              : 'This deletes the return record. All items are already back in stock.'
+          }
           close={() => del(null)}
           remove={async () => {
             await api.invoice(deleting, deleting, true)
-            notify('Invoice deleted and stock restored')
+            notify(
+              deleting.items.length ? 'Invoice deleted and stock restored' : 'Returned invoice deleted',
+            )
           }}
         />
       )}

@@ -1,4 +1,4 @@
-import { check, codeKey, reconcile, supplyTotals, totals } from './domain.js'
+import { check, codeKey, invoiceReturn, reconcile, supplyTotals, totals } from './domain.js'
 import { ensureStickerCode, productCodes } from './labels.js'
 
 function current(stored, expected) {
@@ -79,7 +79,7 @@ export function workspace(store) {
       const key = 'bills/' + id
       const old = await tx.get(key)
       current(old, original)
-      check(remove || items.length, 'Add a product to the invoice.')
+      check(remove || items.length || old?.items.length, 'Add a product to the invoice.')
       const next = remove ? [] : items
       const previous = old?.items || []
       const ids = new Set([...previous, ...next].map((item) => item.productId))
@@ -106,6 +106,12 @@ export function workspace(store) {
           total: (Math.round(unitPrice * 100) * qty) / 100,
         })),
         ...totals(next, taxRate),
+      }
+      if (!remove) {
+        const entry = invoiceReturn(old, next, bill.totalAmount)
+        const history = old?.returns || []
+        if (entry) bill.returns = [...history, { ...entry, createdAt: Date.now() }]
+        else if (history.length) bill.returns = history
       }
       for (const p of changes) tx.set('products/' + p.id, p)
       if (remove) tx.delete(key)
