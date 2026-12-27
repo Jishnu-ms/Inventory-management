@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Delete } from './Records'
 import {
@@ -16,48 +16,8 @@ import { dateLabel, invoiceReturn, matches, money, totals } from '../data/domain
 import { Empty, Heading, Modal, Pager, SearchField, Thumb } from '../ui'
 import { matchesScan } from '../data/labels'
 import Receipt from './Receipt'
+import Scanner from './Scanner'
 
-function Scanner({ scan, close }) {
-  const [error, fail] = useState('')
-  const callback = useRef(scan)
-  callback.current = scan
-  useEffect(() => {
-    let active = true,
-      reader
-    const start = import('html5-qrcode')
-      .then(async ({ Html5Qrcode }) => {
-        if (!active) return
-        reader = new Html5Qrcode('camera')
-        await reader.start({ facingMode: 'environment' }, { fps: 8 }, (value) => {
-          if (active) {
-            active = false
-            callback.current(value)
-          }
-        })
-      })
-      .catch(() => {
-        if (active) fail('Camera unavailable. Allow camera access on HTTPS or enter the code in search.')
-      })
-    return () => {
-      active = false
-      start
-        .then(() => {
-          if (reader?.isScanning) return reader.stop()
-        })
-        .catch(() => {})
-    }
-  }, [])
-  return (
-    <Modal title="Scan a product" close={close}>
-      <div id="camera" />
-      {error ? (
-        <div role="alert">{error}</div>
-      ) : (
-        <p>Point the camera at the product’s QR code or barcode.</p>
-      )}
-    </Modal>
-  )
-}
 export function Billing(props) {
   const { id } = useParams()
   const bill = props.data.bills.find((r) => r.id === id)
@@ -102,11 +62,11 @@ function Cart({ data, api, notify, original }) {
     const p = data.products.find((p) => p.id === productId)
     if (!qty) {
       change(lines.filter((l) => l.productId !== productId))
-      return
+      return true
     }
     if (!p || qty > available(p) || !Number.isSafeInteger(qty) || qty < 0) {
       fail('Check the available stock.')
-      return
+      return false
     }
     const saved = base?.items.find((item) => item.productId === productId)
     change(
@@ -117,19 +77,34 @@ function Cart({ data, api, notify, original }) {
             { productId, name: saved?.name ?? p.name, unitPrice: saved?.unitPrice ?? p.price, qty },
           ],
     )
+    return true
+  }
+  const findProduct = (code) => data.products.find((p) => matchesScan(p, code))
+  function addScanned(product) {
+    const p = data.products.find((item) => item.id === product.id)
+    if (!p) return { error: 'Product no longer available.' }
+    const qty = count(p.id) + 1
+    if (qty > available(p))
+      return {
+        error:
+          p.name + (available(p) > 0 ? ' · All available units are in the bill.' : ' · Out of stock.'),
+      }
+    update(p.id, qty)
+    search('')
+    set(0)
+    return { qty }
   }
   function scan(code) {
-    open(false)
-    const p = data.products.find((p) => matchesScan(p, code))
-    if (p) {
-      update(p.id, count(p.id) + 1)
-      search('')
-      set(0)
-    } else {
+    const product = findProduct(code)
+    if (!product) {
       search(code)
       set(0)
       fail('No matching SKU or barcode.')
+      return
     }
+    const result = addScanned(product)
+    if (result.error) fail(result.error)
+    else notify('Item added · ' + product.name + ' × ' + result.qty)
   }
   async function save() {
     if (busy) return
@@ -190,7 +165,13 @@ function Cart({ data, api, notify, original }) {
                 }
               }}
             />
-            <button disabled={busy} onClick={() => open(true)}>
+            <button
+              disabled={busy}
+              onClick={() => {
+                fail('')
+                open(true)
+              }}
+            >
               <ScanLine />
               Scan
             </button>
@@ -379,7 +360,16 @@ function Cart({ data, api, notify, original }) {
           </button>
         </section>
       </div>
-      {camera && <Scanner scan={scan} close={() => open(false)} />}
+      {camera && (
+        <Scanner
+          find={findProduct}
+          add={addScanned}
+          undo={(id) => update(id, Math.max(0, count(id) - 1))}
+          units={lines.reduce((sum, line) => sum + line.qty, 0)}
+          total={amount?.totalAmount}
+          close={() => open(false)}
+        />
+      )}
     </>
   )
 }

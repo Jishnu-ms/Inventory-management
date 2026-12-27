@@ -1,0 +1,140 @@
+.scanSession {
+  display: grid;
+  gap: 14px;
+}
+.finderFrame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #101a30;
+  min-height: 145px;
+}
+.scanCamera video {
+  width: auto !important;
+  max-width: 100%;
+  margin: auto;
+  --preview-height: min(39dvh, 340px);
+  max-height: var(--preview-height);
+}
+.scanCorners {
+  position: absolute;
+  inset: 10% 7%;
+  pointer-events: none;
+}
+.scanCorners i {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #88fcd9;
+  border-radius: 5px;
+  filter: drop-shadow(0 1px 3px #08192d59);
+}
+.scanCorners i:first-child {
+  border-right: 0;
+  border-bottom: 0;
+}
+.scanCorners i:nth-child(2) {
+  right: 0;
+  border-left: 0;
+  border-bottom: 0;
+}
+.scanCorners i:nth-child(3) {
+  bottom: 0;
+  border-top: 0;
+  border-right: 0;
+}
+.scanCorners i:last-child {
+  bottom: 0;
+  right: 0;
+  border-top: 0;
+  border-left: 0;
+}
+.scanResult[role='status'] {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 13px;
+  color: #35489b;
+  background: #eff3ff;
+  overflow-wrap: anywhere;
+}
+.scanResult.added {
+  background: #e4faf1;
+  color: #07654c;
+}
+.scanResult.failed {
+  background: #fff2e5;
+  color: #934201;
+}
+.scanResult svg {
+  width: 24px;
+  height: 24px;
+}
+.scanResult b {
+  display: block;
+  color: inherit;
+  font-size: 15px;
+}
+.scanHint {
+  font-size: 13px;
+}
+.scanActions {
+  display: flex;
+  gap: 10px;
+}
+.scanActions button {
+  flex: 1;
+  padding: 11px 6px;
+}
+.scanFooter {
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+.scanFooter b {
+  font-size: 21px;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.scanFooter button {
+  min-width: 108px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.cameraFailure button {
+  margin-top: 12px;
+}
+@media (max-height: 700px) {
+  .scanSession {
+    gap: 9px;
+  }
+  .scanCamera video {
+    --preview-height: 31dvh;
+  }
+  .scanHint {
+    font-size: 12px;
+  }
+}
+
+/* html5-qrcode uses video.clientWidth for its decoding canvas. Keep twice
+   the detail for narrow barcodes while fitting the phone preview. */
+@supports (zoom: 0.5) {
+  @media (max-width: 600px) {
+    .scanCamera video {
+      zoom: 0.5;
+      max-height: calc(2 * var(--preview-height));
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scanResult.added svg {
+    animation: scanCheck 280ms ease-out;
+  }
+}
+@keyframes scanCheck {
+  from {
+    transform: scale(0.6);
+  }
+  65% {
+    transform: scale(1.15);
+  }
+}

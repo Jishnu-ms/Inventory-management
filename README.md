@@ -15,10 +15,16 @@ Open the local Vite URL and select **Explore demo workspace**. Its sample data a
 
 - **Dashboard** shows inventory value, stock, weighted average price, sales over 7 or 30 days, product categories, alerts, recent products and invoices. Click a category or stock alert to see its products.
 - **Products** supports a photo, SKU, optional barcode or QR value, category, supplier, expiry, description, price, quantity and reorder threshold. New photos become compact private thumbnails in the product document. SKU and barcode reservations are case-insensitive within a workspace.
-- **Billing** accepts search, a keyboard scanner followed by Enter, or a camera on HTTPS or localhost. Codes must match a SKU or barcode. Choose a customer or use Walk-in. A draft has no effect on stock and is discarded when leaving the page.
+- **Billing** accepts search, a keyboard scanner followed by Enter, or a camera on HTTPS or localhost. Codes must match a SKU, barcode or sticker code. Choose a customer or use Walk-in. A draft has no effect on stock and is discarded when leaving the page.
 - **Invoices** lets you find, reprint, edit and delete a sale. Saving commits the invoice and stock changes together. An edit applies the quantity difference. Deletion restores only the units still on the invoice. Products with linked invoices and suppliers with purchase history are protected against deletion.
 - **Customers, staff and suppliers** include search, editing and CSV export. Supplier purchases track quantity, rate, amount paid and due independently of product stock. Staff entries are directory records. Creating a staff entry does not give that person access.
 - **Settings** controls the shop name, contact details, default tax rate (initially 18%) and receipt footer. Invoices retain the business details and tax rate used at checkout. The workspace search shortcut is Ctrl+K or Cmd+K.
+
+## Continuous camera scanning
+
+Open **Billing → Scan** and show one label at a time. **Item added** confirms the product and its quantity on the bill. The camera stays open for the next product. Unknown codes and stock limits show a warning without changing the bill.
+
+For another unit of the same product, tap **Add one more** or move the label out of view for a second before scanning again. **Undo** removes the latest addition. Tap **Done** to stop the camera and review the draft. Save the invoice to commit stock changes.
 
 ## Customer returns
 
