@@ -151,3 +151,37 @@
 .receipt strong {
   color: black;
 }
+.returnEntry {
+  border-top: 1px dashed;
+  padding-top: 1.5mm;
+  margin-top: 2mm;
+  overflow-wrap: anywhere;
+}
+.returnEntry > div {
+  margin-bottom: 0.7mm;
+}
+.returnAll {
+  margin: 5px 0 10px;
+}
+.returnSummary {
+  background: #eef8f6;
+  color: #245e54;
+  border: 1px solid #cae7df;
+  border-radius: 10px;
+  padding: 14px;
+  display: grid;
+  gap: 7px;
+  margin: 10px 0 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.returnSummary .split > b:last-child {
+  white-space: nowrap;
+}
+.returnSummary .split:first-child {
+  padding-bottom: 6px;
+  border-bottom: 1px solid #cae7df;
+}
+.returnSummary small {
+  color: #40665f;
+}

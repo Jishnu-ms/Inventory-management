@@ -82,3 +82,22 @@ export function reconcile(previous, next, products) {
     return { ...product, quantity, billCount, version: product.version + 1 }
   })
 }
+
+// Compare with the last saved quantities so subsequent returns only credit
+// the units still on the invoice. Net change includes tax and any exchanges.
+export function invoiceReturn(previous, next, newTotal) {
+  if (!previous?.items.length) return null
+  const remaining = new Map(next.map((item) => [item.productId, item.qty]))
+  const items = []
+  for (const { productId, name, qty, unitPrice } of previous.items) {
+    const difference = qty - (remaining.get(productId) || 0)
+    if (difference > 0) items.push({ productId, name, qty: difference, unitPrice })
+  }
+  if (!items.length) return null
+  return {
+    items,
+    previousTotal: previous.totalAmount,
+    newTotal,
+    credit: (paise(previous.totalAmount) - paise(newTotal)) / 100,
+  }
+}

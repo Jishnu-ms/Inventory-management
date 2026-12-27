@@ -56,7 +56,9 @@ export default function Receipt({ bill: b }) {
             {shop.address && <div>{shop.address}</div>}
             {shop.phone && <div>{shop.phone}</div>}
           </div>
-          <div className="receiptHead">Sales receipt</div>
+          <div className="receiptHead">
+            {!b.items.length ? 'Full return' : b.returns?.length ? 'Revised receipt' : 'Sales receipt'}
+          </div>
           <div className="ticketRow">
             <b>{b.billId}</b>
           </div>
@@ -69,10 +71,12 @@ export default function Receipt({ bill: b }) {
           <div className="buyer">
             Customer <b>{b.customer}</b>
           </div>
-          <div className="ticketRow detail">
-            <span>Item / Qty × Rate</span>
-            <span>INR</span>
-          </div>
+          {b.items.length > 0 && (
+            <div className="ticketRow detail">
+              <span>Item / Qty × Rate</span>
+              <span>INR</span>
+            </div>
+          )}
           {b.items.map((item, i) => (
             <div key={i} className="lineItem">
               <b>{item.name}</b>
@@ -107,6 +111,31 @@ export default function Receipt({ bill: b }) {
               </span>
             </div>
           </div>
+          {b.returns?.map((entry, i) => (
+            <section className="returnEntry" key={i}>
+              <div className="ticketRow">
+                <b>Returned items</b>
+                <span>{dateLabel(entry.createdAt)}</span>
+              </div>
+              {entry.items.map((item) => (
+                <div key={item.productId}>
+                  {item.qty} × {item.name} @ ₹{amount(item.unitPrice)}
+                </div>
+              ))}
+              <div className="ticketRow">
+                <span>Previous total</span>
+                <span>₹{amount(entry.previousTotal)}</span>
+              </div>
+              <div className="ticketRow">
+                <span>Revised total</span>
+                <span>₹{amount(entry.newTotal)}</span>
+              </div>
+              <div className="ticketRow">
+                <b>{entry.credit < 0 ? 'Bill increase' : 'Bill reduction'}</b>
+                <b>₹{amount(Math.abs(entry.credit))}</b>
+              </div>
+            </section>
+          ))}
           <footer>
             <strong>{shop.footer || 'Thank you for shopping with us!'}</strong>
             <QRCodeSVG value={b.billId} title="Invoice number" size={70} marginSize={2} level="M" />
